@@ -79,6 +79,9 @@ func TestLoad_Defaults(t *testing.T) {
 	if cfg.Metrics.Listen != ":2112" {
 		t.Errorf("listen = %q, want %q", cfg.Metrics.Listen, ":2112")
 	}
+	if cfg.Metrics.Public {
+		t.Error("metrics.public = true, want false")
+	}
 	if cfg.TDLib.DBPath != "/tmp/tdmeter-tdlib/" {
 		t.Errorf("db_path = %q, want %q", cfg.TDLib.DBPath, "/tmp/tdmeter-tdlib/")
 	}
@@ -97,6 +100,7 @@ proxies:
     secret: "dd0123456789abcdef0123456789abcdef"
 metrics:
   listen: ":9090"
+  public: true
 concurrency: 10
 check_interval: 30s
 tcp_timeout: 3s
@@ -116,6 +120,9 @@ tdlib_timeout: 15s
 	}
 	if cfg.Metrics.Listen != ":9090" {
 		t.Errorf("listen = %q, want %q", cfg.Metrics.Listen, ":9090")
+	}
+	if !cfg.Metrics.Public {
+		t.Error("metrics.public = false, want true")
 	}
 	if cfg.TDLib.DBPath != "/custom/path/" {
 		t.Errorf("db_path = %q, want %q", cfg.TDLib.DBPath, "/custom/path/")

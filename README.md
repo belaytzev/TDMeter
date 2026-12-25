@@ -122,6 +122,7 @@ proxies:
 
 metrics:
   listen: ":2112"
+  public: false                  # true opens /metrics when auth is on
 
 web:
   auth:
@@ -151,6 +152,7 @@ concurrency: 5
 | `proxies[].password` | empty | `socks5` and `http` only. For SOCKS5 it must be under 128 bytes |
 | `proxies[].http_only` | `false` | `http` only. Set it for proxies that don't support `CONNECT`; TDLib then sends plain HTTP requests |
 | `metrics.listen` | `:2112` | Listen address for the dashboard, API, and metrics |
+| `metrics.public` | `false` | Serve `/metrics` without credentials even when basic auth is on |
 | `web.auth.username` | empty | Basic auth user. Set both user and password, or neither |
 | `web.auth.password` | empty | Basic auth password |
 | `check_interval` | `60s` | Time between check rounds |
@@ -211,10 +213,10 @@ The logo comes from `web/logo.png` and is embedded into the binary, so replace t
 | `GET /` | if enabled | Dashboard |
 | `GET /api/status` | if enabled | All proxies as JSON |
 | `GET /health/{name}` | if enabled | One proxy: 200 when online, 503 otherwise. The name is case-insensitive |
-| `GET /metrics` | never | Prometheus metrics |
+| `GET /metrics` | if enabled, unless `metrics.public` is `true` | Prometheus metrics |
 | `GET /logo.png` | never | Logo |
 
-`/metrics` stays open even with basic auth on, so Prometheus can scrape it without credentials.
+With basic auth on, Prometheus needs the credentials too, see [Prometheus metrics](#prometheus-metrics). In v0.4.0 and earlier, `/metrics` was always open.
 
 `GET /api/status` returns:
 
@@ -260,7 +262,12 @@ scrape_configs:
   - job_name: tdmeter
     static_configs:
       - targets: ["tdmeter:2112"]
+    basic_auth:                  # only if web.auth is set
+      username: "admin"
+      password: "supersecret"
 ```
+
+To scrape without credentials while the dashboard and API stay behind basic auth, set `metrics.public: true`. Anyone who can reach the port can then read proxy names, addresses, and statuses.
 
 | Metric | Labels | Description |
 |--------|--------|-------------|
