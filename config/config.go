@@ -30,6 +30,7 @@ type TDLibConfig struct {
 
 type MetricsConfig struct {
 	Listen string `yaml:"listen"`
+	Public bool   `yaml:"public"`
 }
 
 type WebConfig struct {

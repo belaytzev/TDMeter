@@ -36,6 +36,7 @@ proxies:
 # Prometheus metrics endpoint
 metrics:
   listen: ":2112"  # default: :2112
+  public: false    # true opens /metrics without credentials when web.auth is set (default: false)
 
 # Web dashboard settings (optional)
 web:

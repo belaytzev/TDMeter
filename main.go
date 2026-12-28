@@ -52,24 +52,9 @@ func main() {
 
 	sched := scheduler.New(cfg.Proxies, tcpChecker, tdlibChecker, m, store, cfg.Concurrency, cfg.CheckInterval)
 
-	// Helper to optionally wrap handlers with basic auth
-	protect := func(h http.Handler) http.Handler {
-		if cfg.Web.Auth.Username != "" {
-			return web.BasicAuth(cfg.Web.Auth.Username, cfg.Web.Auth.Password, h)
-		}
-		return h
-	}
-
-	mux := http.NewServeMux()
-	mux.Handle("/", protect(web.DashboardHandler(cfg.CheckInterval)))
-	mux.Handle("/logo.png", web.LogoHandler())
-	mux.Handle("/api/status", protect(web.APIStatusHandler(store)))
-	mux.Handle("/health/", protect(web.HealthHandler(store)))
-	mux.Handle("/metrics", m.Handler()) // unprotected for Prometheus
-
 	srv := &http.Server{
 		Addr:              cfg.Metrics.Listen,
-		Handler:           mux,
+		Handler:           newMux(cfg, m, store),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -117,4 +102,27 @@ func main() {
 	slog.Info("metrics server stopped")
 
 	slog.Info("TDMeter shutdown complete")
+}
+
+func newMux(cfg *config.Config, m *metrics.Metrics, store *web.StatusStore) *http.ServeMux {
+	// Helper to optionally wrap handlers with basic auth
+	protect := func(h http.Handler) http.Handler {
+		if cfg.Web.Auth.Username != "" {
+			return web.BasicAuth(cfg.Web.Auth.Username, cfg.Web.Auth.Password, h)
+		}
+		return h
+	}
+
+	metricsHandler := m.Handler()
+	if !cfg.Metrics.Public {
+		metricsHandler = protect(metricsHandler)
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle("/", protect(web.DashboardHandler(cfg.CheckInterval)))
+	mux.Handle("/logo.png", web.LogoHandler())
+	mux.Handle("/api/status", protect(web.APIStatusHandler(store)))
+	mux.Handle("/health/", protect(web.HealthHandler(store)))
+	mux.Handle("/metrics", metricsHandler)
+	return mux
 }
